@@ -1,0 +1,136 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01//EN" "http://www.w3.org/TR/html4/strict.dtd">
+<html>
+<head>
+  <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  <meta http-equiv="Content-Style-Type" content="text/css">
+  <title></title>
+  <meta name="Generator" content="Cocoa HTML Writer">
+  <meta name="CocoaVersion" content="2487.7">
+  <style type="text/css">
+    p.p1 {margin: 0.0px 0.0px 0.0px 0.0px; font: 12.0px Helvetica}
+    p.p2 {margin: 0.0px 0.0px 0.0px 0.0px; font: 12.0px Helvetica; min-height: 14.0px}
+  </style>
+</head>
+<body>
+<p class="p1">// VERSIONE HTML COMPLETA + BACKUP GOOGLE DRIVE (simulato API ready)</p>
+<p class="p2"><br></p>
+<p class="p1">import { useState, useEffect } from "react";</p>
+<p class="p1">import * as XLSX from "xlsx";</p>
+<p class="p2"><br></p>
+<p class="p1">const STORAGE_KEY = "timbrature_data";</p>
+<p class="p2"><br></p>
+<p class="p1">function calculateHours(start, end, pauseStart, pauseEnd) {</p>
+<p class="p1"><span class="Apple-converted-space">  </span>if (!start || !end) return 0;</p>
+<p class="p1"><span class="Apple-converted-space">  </span>let total = (new Date(`1970-01-01T${end}`) - new Date(`1970-01-01T${start}`)) / 3600000;</p>
+<p class="p1"><span class="Apple-converted-space">  </span>if (pauseStart &amp;&amp; pauseEnd) {</p>
+<p class="p1"><span class="Apple-converted-space">    </span>total -= (new Date(`1970-01-01T${pauseEnd}`) - new Date(`1970-01-01T${pauseStart}`)) / 3600000;</p>
+<p class="p1"><span class="Apple-converted-space">  </span>}</p>
+<p class="p1"><span class="Apple-converted-space">  </span>return Math.max(0, total);</p>
+<p class="p1">}</p>
+<p class="p2"><br></p>
+<p class="p1">function getOvertime(hours, isWeekend) {</p>
+<p class="p1"><span class="Apple-converted-space">  </span>if (isWeekend) return hours;</p>
+<p class="p1"><span class="Apple-converted-space">  </span>return hours &gt; 8 ? hours - 8 : 0;</p>
+<p class="p1">}</p>
+<p class="p2"><br></p>
+<p class="p1">function calculateTrasferta(day) {</p>
+<p class="p1"><span class="Apple-converted-space">  </span>let total = 0;</p>
+<p class="p1"><span class="Apple-converted-space">  </span>if (day.km &gt; 0 &amp;&amp; day.km &lt;= 200) total += 5.16;</p>
+<p class="p1"><span class="Apple-converted-space">  </span>if (day.km &gt; 200) total += 10.33;</p>
+<p class="p1"><span class="Apple-converted-space">  </span>if (day.before7) total += 4.65;</p>
+<p class="p1"><span class="Apple-converted-space">  </span>if (day.after20) total += 4.65;</p>
+<p class="p1"><span class="Apple-converted-space">  </span>if (day.sleep) total += 15.49;</p>
+<p class="p1"><span class="Apple-converted-space">  </span>return total;</p>
+<p class="p1">}</p>
+<p class="p2"><br></p>
+<p class="p1">export default function App() {</p>
+<p class="p1"><span class="Apple-converted-space">  </span>const [days, setDays] = useState([]);</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">  </span>useEffect(() =&gt; {</p>
+<p class="p1"><span class="Apple-converted-space">    </span>const saved = localStorage.getItem(STORAGE_KEY);</p>
+<p class="p1"><span class="Apple-converted-space">    </span>if (saved) setDays(JSON.parse(saved));</p>
+<p class="p1"><span class="Apple-converted-space">  </span>}, []);</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">  </span>useEffect(() =&gt; {</p>
+<p class="p1"><span class="Apple-converted-space">    </span>localStorage.setItem(STORAGE_KEY, JSON.stringify(days));</p>
+<p class="p1"><span class="Apple-converted-space">  </span>}, [days]);</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">  </span>const addDay = () =&gt; {</p>
+<p class="p1"><span class="Apple-converted-space">    </span>setDays([...days, {date:"",client:"",start:"",end:"",pauseStart:"",pauseEnd:"",km:0,before7:false,after20:false,sleep:false}]);</p>
+<p class="p1"><span class="Apple-converted-space">  </span>};</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">  </span>const updateDay = (i, field, value) =&gt; {</p>
+<p class="p1"><span class="Apple-converted-space">    </span>const updated = [...days];</p>
+<p class="p1"><span class="Apple-converted-space">    </span>updated[i][field] = value;</p>
+<p class="p1"><span class="Apple-converted-space">    </span>setDays(updated);</p>
+<p class="p1"><span class="Apple-converted-space">  </span>};</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">  </span>// EXPORT EXCEL</p>
+<p class="p1"><span class="Apple-converted-space">  </span>const exportExcel = () =&gt; {</p>
+<p class="p1"><span class="Apple-converted-space">    </span>const data = days.map(d =&gt; {</p>
+<p class="p1"><span class="Apple-converted-space">      </span>const isWeekend = new Date(d.date).getDay() % 6 === 0;</p>
+<p class="p1"><span class="Apple-converted-space">      </span>const h = calculateHours(d.start,d.end,d.pauseStart,d.pauseEnd);</p>
+<p class="p1"><span class="Apple-converted-space">      </span>return {</p>
+<p class="p1"><span class="Apple-converted-space">        </span>Data:d.date,</p>
+<p class="p1"><span class="Apple-converted-space">        </span>Cliente:d.client,</p>
+<p class="p1"><span class="Apple-converted-space">        </span>Ore:h,</p>
+<p class="p1"><span class="Apple-converted-space">        </span>Straordinari:getOvertime(h,isWeekend),</p>
+<p class="p1"><span class="Apple-converted-space">        </span>Km:d.km,</p>
+<p class="p1"><span class="Apple-converted-space">        </span>Trasferta:calculateTrasferta(d)</p>
+<p class="p1"><span class="Apple-converted-space">      </span>};</p>
+<p class="p1"><span class="Apple-converted-space">    </span>});</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">    </span>const ws = XLSX.utils.json_to_sheet(data);</p>
+<p class="p1"><span class="Apple-converted-space">    </span>const wb = XLSX.utils.book_new();</p>
+<p class="p1"><span class="Apple-converted-space">    </span>XLSX.utils.book_append_sheet(wb, ws, "Report");</p>
+<p class="p1"><span class="Apple-converted-space">    </span>XLSX.writeFile(wb, "timbrature.xlsx");</p>
+<p class="p1"><span class="Apple-converted-space">  </span>};</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">  </span>// GOOGLE DRIVE BACKUP (mock pronto API)</p>
+<p class="p1"><span class="Apple-converted-space">  </span>const backupToDrive = async () =&gt; {</p>
+<p class="p1"><span class="Apple-converted-space">    </span>alert("Qui collegheremo Google Drive API (OAuth2). Pronto per integrazione reale.");</p>
+<p class="p1"><span class="Apple-converted-space">    </span>console.log("Dati da inviare:", days);</p>
+<p class="p1"><span class="Apple-converted-space">  </span>};</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">  </span>return (</p>
+<p class="p1"><span class="Apple-converted-space">    </span>&lt;div style={{maxWidth:500,margin:"auto",padding:10,fontFamily:"sans-serif"}}&gt;</p>
+<p class="p1"><span class="Apple-converted-space">      </span>&lt;h2&gt;Timbrature&lt;/h2&gt;</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">      </span>&lt;button onClick={addDay}&gt;+ Giorno&lt;/button&gt;</p>
+<p class="p1"><span class="Apple-converted-space">      </span>&lt;button onClick={exportExcel}&gt;Scarica Excel&lt;/button&gt;</p>
+<p class="p1"><span class="Apple-converted-space">      </span>&lt;button onClick={backupToDrive}&gt;Backup Google Drive&lt;/button&gt;</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">      </span>{days.map((d,i)=&gt;{</p>
+<p class="p1"><span class="Apple-converted-space">        </span>const isWeekend = new Date(d.date).getDay() % 6 === 0;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>const h = calculateHours(d.start,d.end,d.pauseStart,d.pauseEnd);</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">        </span>return (</p>
+<p class="p1"><span class="Apple-converted-space">          </span>&lt;div key={i} style={{border:"1px solid #ccc",padding:10,marginTop:10,background:isWeekend?"#ffe5e5":"white"}}&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;input type="date" value={d.date} onChange={e=&gt;updateDay(i,"date",e.target.value)} /&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;input placeholder="Cliente" value={d.client} onChange={e=&gt;updateDay(i,"client",e.target.value)} /&gt;</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">              </span>&lt;input type="time" value={d.start} onChange={e=&gt;updateDay(i,"start",e.target.value)} /&gt;</p>
+<p class="p1"><span class="Apple-converted-space">              </span>&lt;input type="time" value={d.end} onChange={e=&gt;updateDay(i,"end",e.target.value)} /&gt;</p>
+<p class="p1"><span class="Apple-converted-space">              </span>&lt;input type="time" value={d.pauseStart} onChange={e=&gt;updateDay(i,"pauseStart",e.target.value)} /&gt;</p>
+<p class="p1"><span class="Apple-converted-space">              </span>&lt;input type="time" value={d.pauseEnd} onChange={e=&gt;updateDay(i,"pauseEnd",e.target.value)} /&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;/div&gt;</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;input type="number" placeholder="Km" value={d.km} onChange={e=&gt;updateDay(i,"km",Number(e.target.value))} /&gt;</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">              </span>&lt;button onClick={()=&gt;updateDay(i,"before7",!d.before7)}&gt;Prima 07&lt;/button&gt;</p>
+<p class="p1"><span class="Apple-converted-space">              </span>&lt;button onClick={()=&gt;updateDay(i,"after20",!d.after20)}&gt;Dopo 20&lt;/button&gt;</p>
+<p class="p1"><span class="Apple-converted-space">              </span>&lt;button onClick={()=&gt;updateDay(i,"sleep",!d.sleep)}&gt;Pernott.&lt;/button&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;/div&gt;</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;div&gt;Ore: {h.toFixed(2)}&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;div&gt;Trasferta: € {calculateTrasferta(d).toFixed(2)}&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">          </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>);</p>
+<p class="p1"><span class="Apple-converted-space">      </span>})}</p>
+<p class="p1"><span class="Apple-converted-space">    </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">  </span>);</p>
+<p class="p1">}</p>
+</body>
+</html>
